@@ -19,6 +19,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.CacheEvict;
 
 @Service
 @RequiredArgsConstructor
@@ -53,11 +55,14 @@ public class ProductService {
     }
 
     // 2. Get Product By ID
+    @Cacheable(value = "products", key = "#id")
     public ProductResponse getProductById(Long id) {
 
-        Product product = findActiveProduct(id);
+        log.info("Fetching product from database with ID: {}", id);
 
-        return productMapper.toResponse(product);
+        return productMapper.toResponse(
+                findActiveProduct(id)
+        );
     }
 
     // 3. Get All Active Products
@@ -70,6 +75,7 @@ public class ProductService {
 
     // 4. Update Product
     @Transactional
+    @CacheEvict(value = "products", key = "#id")
     public ProductResponse updateProduct(
             Long id, ProductRequest request) {
 
@@ -96,6 +102,7 @@ public class ProductService {
 
     // 5. Soft Delete Product
     @Transactional
+    @CacheEvict(value = "products", key = "#id")
     public void deleteProduct(Long id) {
 
         log.info("Deactivating product with ID: {}", id);
